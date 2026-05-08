@@ -1,0 +1,110 @@
+[
+  {
+    "name": "scrape_convertPdf",
+    "event": "finished",
+    "ts": "2026-05-08T10:16:44.706208",
+    "returncode": 0
+  },
+  {
+    "name": "scrape_convertPdf",
+    "event": "started",
+    "ts": "2026-05-08T10:16:29.740873",
+    "pid": 16936
+  },
+  {
+    "name": "scrape_sp500",
+    "event": "finished",
+    "ts": "2026-05-08T09:49:14.428437",
+    "returncode": 0
+  },
+  {
+    "name": "scrape_sp500",
+    "event": "started",
+    "ts": "2026-05-08T09:48:24.270994",
+    "pid": 14040
+  },
+  {
+    "name": "scrape_sox",
+    "event": "finished",
+    "ts": "2026-05-08T09:42:34.415355",
+    "returncode": 0
+  },
+  {
+    "name": "scrape_sp500",
+    "event": "finished",
+    "ts": "2026-05-08T09:40:14.598754",
+    "returncode": 0
+  },
+  {
+    "name": "scrape_investing",
+    "event": "finished",
+    "ts": "2026-05-08T09:39:34.595330",
+    "returncode": 0
+  },
+  {
+    "name": "scrape_sp500",
+    "event": "started",
+    "ts": "2026-05-08T09:39:16.094957",
+    "pid": 11428
+  },
+  {
+    "name": "scrape_sox",
+    "event": "started",
+    "ts": "2026-05-08T09:39:08.532583",
+    "pid": 4588
+  },
+  {
+    "name": "scrape_investing",
+    "event": "started",
+    "ts": "2026-05-08T09:39:04.686113",
+    "pid": 22848
+  },
+  {
+    "name": "scrape_futures",
+    "event": "finished",
+    "ts": "2026-05-08T09:38:54.427015",
+    "returncode": 0
+  },
+  {
+    "name": "scrape_futures",
+    "event": "started",
+    "ts": "2026-05-08T09:38:25.576300",
+    "pid": 5064
+  },
+  {
+    "name": "scrape_forex",
+    "event": "finished",
+    "ts": "2026-05-08T09:38:24.429076",
+    "returncode": 0
+  },
+  {
+    "name": "scrape_forex",
+    "event": "started",
+    "ts": "2026-05-08T09:37:55.912446",
+    "pid": 11552
+  },
+  {
+    "name": "scrape_cpiYoy",
+    "event": "finished",
+    "ts": "2026-05-08T09:37:54.414018",
+    "returncode": 0
+  },
+  {
+    "name": "scrape_cpiYoy",
+    "event": "started",
+    "ts": "2026-05-08T09:37:39.500646",
+    "pid": 22488
+  },
+  {
+    "name": "scrape_commodities",
+    "event": "finished",
+    "ts": "2026-05-08T09:36:44.417429",
+    "returncode": 0
+  },
+  {
+    "name": "scrape_commodities",
+    "event": "started",
+    "ts": "2026-05-08T09:36:19.702711",
+    "pid": 23480
+  }
+]

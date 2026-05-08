@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scraper Admin</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117; --surface: #1a1d27; --border: #2a2d3a;
+    --text: #e2e8f0; --muted: #7c8499; --accent: #4f8ef7;
+    --green: #22c55e; --red: #ef4444; --yellow: #f59e0b;
+    --radius: 8px; --font: 'Segoe UI', system-ui, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; }
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 24px;
+           display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 18px; font-weight: 600; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; display: flex; flex-direction: column; gap: 24px; }
+
+  /* cards */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .card-head { padding: 14px 20px; border-bottom: 1px solid var(--border);
+               display: flex; align-items: center; justify-content: space-between; }
+  .card-head h2 { font-size: 14px; font-weight: 600; }
+
+  /* table */
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 11px 16px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: rgba(0,0,0,.15); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(79,142,247,.04); }
+
+  /* badges */
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px;
+           border-radius: 99px; font-size: 11px; font-weight: 600; }
+  .badge-idle    { background: rgba(124,132,153,.15); color: var(--muted); }
+  .badge-running { background: rgba(34,197,94,.15);  color: var(--green); }
+  .badge-sched   { background: rgba(79,142,247,.15); color: var(--accent); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .dot.pulse { animation: pulse 1.4s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* buttons */
+  .btn { cursor: pointer; border: none; border-radius: 6px; padding: 5px 12px;
+         font-size: 12px; font-weight: 500; transition: opacity .15s; }
+  .btn:hover { opacity: .8; }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+  .btn-run   { background: var(--green); color: #000; }
+  .btn-stop  { background: var(--red);   color: #fff; }
+  .btn-edit  { background: rgba(79,142,247,.2);  color: var(--accent); border: 1px solid rgba(79,142,247,.3); }
+  .btn-del   { background: rgba(239,68,68,.15);  color: var(--red);    border: 1px solid rgba(239,68,68,.2); }
+  .btn-code  { background: rgba(245,158,11,.15); color: var(--yellow); border: 1px solid rgba(245,158,11,.25); }
+  .btn-new   { background: var(--accent); color: #fff; padding: 5px 14px; font-size: 12px; }
+  .btn-primary { background: var(--accent); color: #fff; padding: 7px 18px; font-size: 13px; }
+  .btn-ghost   { background: transparent; color: var(--muted); border: 1px solid var(--border); padding: 7px 14px; font-size: 13px; }
+
+  /* actions cell */
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* overlays / modals */
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 100;
+             align-items: center; justify-content: center; }
+  .overlay.open { display: flex; }
+
+  /* small modal (schedule) */
+  .modal-sm { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+              width: min(480px, 95vw); padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+
+  /* large modal (editor) */
+  .modal-lg { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+              width: min(860px, 97vw); height: min(90vh, 700px);
+              display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+  .modal-lg-head { padding: 16px 20px; border-bottom: 1px solid var(--border);
+                   display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .modal-lg-head h3 { font-size: 15px; font-weight: 600; }
+  .modal-lg-body { flex: 1; overflow: hidden; display: flex; flex-direction: column; padding: 16px 20px; gap: 14px; }
+  .modal-lg-foot { padding: 14px 20px; border-top: 1px solid var(--border); display: flex;
+                   justify-content: flex-end; gap: 8px; flex-shrink: 0; }
+
+  /* shared modal form elements */
+  .modal h3 { font-size: 16px; font-weight: 600; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .field input, .field select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 8px 10px; font-size: 13px; width: 100%;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  .toggle-row { display: flex; align-items: center; gap: 10px; flex-direction: row; }
+  .toggle { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: var(--border); border-radius: 20px;
+            cursor: pointer; transition: background .2s; }
+  .slider::before { content:''; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px;
+                    background: #fff; border-radius: 50%; transition: transform .2s; }
+  input:checked + .slider { background: var(--accent); }
+  input:checked + .slider::before { transform: translateX(16px); }
+
+  /* code editor */
+  .name-row { display: flex; align-items: center; gap: 8px; }
+  .name-prefix { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  #editor-name { flex: 1; }
+  #editor-name:disabled { opacity: .5; cursor: not-allowed; }
+  .code-area {
+    flex: 1; width: 100%; resize: none; overflow: auto;
+    background: #0a0c12; color: #c9d1d9; border: 1px solid var(--border);
+    border-radius: 6px; padding: 12px 14px;
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    font-size: 13px; line-height: 1.6; tab-size: 4;
+    outline: none;
+  }
+  .code-area:focus { border-color: var(--accent); }
+  .editor-hint { font-size: 11px; color: var(--muted); }
+
+  /* log */
+  .log-list { list-style: none; max-height: 260px; overflow-y: auto; }
+  .log-list li { padding: 8px 16px; border-bottom: 1px solid var(--border); font-size: 12px;
+                 display: flex; gap: 12px; align-items: baseline; }
+  .log-list li:last-child { border-bottom: none; }
+  .log-ts   { color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+  .log-name { color: var(--accent); font-weight: 600; min-width: 140px; }
+  .log-event.started  { color: var(--green); }
+  .log-event.finished { color: var(--muted); }
+  .log-event.stopped  { color: var(--red);   }
+
+  .empty { padding: 20px 16px; color: var(--muted); font-size: 13px; }
+  .refresh-note { font-size: 11px; color: var(--muted); }
+  .err-msg { color: var(--red); font-size: 12px; min-height: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Scraper Admin</h1>
+    <div class="sub">ecomonicNotices · auto-refresh every 10 s</div>
+  </div>
+</header>
+
+<main>
+  <!-- scraper table -->
+  <div class="card">
+    <div class="card-head">
+      <h2>Scrapers</h2>
+      <div style="display:flex;align-items:center;gap:14px">
+        <span class="refresh-note" id="last-refresh"></span>
+        <button class="btn btn-new" onclick="openEditorNew()">+ New Scraper</button>
+      </div>
+    </div>
+    <table id="scraper-table">
+      <thead><tr>
+        <th>Script</th>
+        <th>Status</th>
+        <th>Schedule</th>
+        <th>Next Run</th>
+        <th>Actions</th>
+      </tr></thead>
+      <tbody id="scraper-tbody">
+        <tr><td colspan="5" class="empty">Loading…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- run log -->
+  <div class="card">
+    <div class="card-head"><h2>Run Log</h2></div>
+    <ul class="log-list" id="log-list">
+      <li><span class="log-ts">—</span><span class="log-name">Loading…</span></li>
+    </ul>
+  </div>
+</main>
+
+<!-- ── schedule modal ──────────────────────────────────────────────────── -->
+<div class="overlay" id="sched-overlay">
+  <div class="modal-sm">
+    <h3 id="sched-title">Schedule</h3>
+    <input type="hidden" id="sched-name">
+
+    <div class="field toggle-row">
+      <label class="toggle">
+        <input type="checkbox" id="sched-enabled" checked>
+        <span class="slider"></span>
+      </label>
+      <span style="font-size:13px">Enabled</span>
+    </div>
+
+    <div class="field">
+      <label>Days of Week</label>
+      <select id="sched-dow">
+        <option value="mon-fri">Mon – Fri</option>
+        <option value="mon-sat">Mon – Sat</option>
+        <option value="mon,wed,fri">Mon, Wed, Fri</option>
+        <option value="*">Every day</option>
+        <option value="sat,sun">Weekends</option>
+      </select>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label>Hour (0–23, KST)</label>
+        <input type="number" id="sched-hour" min="0" max="23" value="8">
+      </div>
+      <div class="field">
+        <label>Minute (0–59)</label>
+        <input type="number" id="sched-minute" min="0" max="59" value="0">
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeSchedModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSchedule()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── editor modal ────────────────────────────────────────────────────── -->
+<div class="overlay" id="editor-overlay">
+  <div class="modal-lg">
+    <div class="modal-lg-head">
+      <h3 id="editor-title">Edit Scraper</h3>
+      <span class="err-msg" id="editor-err"></span>
+    </div>
+    <div class="modal-lg-body">
+      <div class="field">
+        <label>Script name</label>
+        <div class="name-row">
+          <span class="name-prefix">scrape_</span>
+          <input type="text" class="field" id="editor-name" placeholder="my_source" autocomplete="off" spellcheck="false">
+          <span class="name-prefix">.py</span>
+        </div>
+      </div>
+      <textarea class="code-area" id="editor-code" spellcheck="false"></textarea>
+      <span class="editor-hint">Tab → 4 spaces &nbsp;·&nbsp; Ctrl+A to select all</span>
+    </div>
+    <div class="modal-lg-foot">
+      <button class="btn btn-ghost" onclick="closeEditorModal()">Cancel</button>
+      <button class="btn btn-primary" id="editor-save-btn" onclick="saveEditor()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let _scrapers = [];
+let _editorMode = 'new'; // 'new' | 'edit'
+
+// ── formatting helpers ──────────────────────────────────────────────────────
+
+function fmtTime(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleString('ko-KR', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+
+function schedLabel(s) {
+  if (!s || !s.enabled) return '<span class="badge badge-idle">no schedule</span>';
+  const dow = s.day_of_week || 'mon-fri';
+  const h = String(s.hour ?? 8).padStart(2,'0');
+  const m = String(s.minute ?? 0).padStart(2,'0');
+  return `<span class="badge badge-sched"><span class="dot"></span>${dow} ${h}:${m}</span>`;
+}
+
+function statusBadge(st) {
+  if (st.state === 'running')
+    return `<span class="badge badge-running"><span class="dot pulse"></span>Running (PID ${st.pid})</span>`;
+  return `<span class="badge badge-idle"><span class="dot"></span>Idle</span>`;
+}
+
+// ── data loading ────────────────────────────────────────────────────────────
+
+async function loadScrapers() {
+  const [sr, lr] = await Promise.all([
+    fetch('/api/scrapers').then(r=>r.json()),
+    fetch('/api/log').then(r=>r.json()),
+  ]);
+  _scrapers = sr;
+  renderTable(sr);
+  renderLog(lr);
+  document.getElementById('last-refresh').textContent =
+    'Last refresh: ' + new Date().toLocaleTimeString('ko-KR');
+}
+
+function renderTable(scrapers) {
+  const tbody = document.getElementById('scraper-tbody');
+  if (!scrapers.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty">No scrapers found. Click "+ New Scraper" to create one.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = scrapers.map(s => {
+    const isRunning = s.status.state === 'running';
+    const hasSchedule = s.schedule && Object.keys(s.schedule).length > 0 && s.schedule.enabled !== false;
+    return `<tr>
+      <td><code style="color:var(--accent);font-size:13px">${s.name}.py</code></td>
+      <td>${statusBadge(s.status)}</td>
+      <td>${schedLabel(s.schedule)}</td>
+      <td style="color:var(--muted);font-size:12px">${fmtTime(s.next_run)}</td>
+      <td><div class="actions">
+        ${isRunning
+          ? `<button class="btn btn-stop" onclick="stopScraper('${s.name}')">Stop</button>`
+          : `<button class="btn btn-run"  onclick="runScraper('${s.name}')">Run Now</button>`}
+        <button class="btn btn-code" onclick="openEditorEdit('${s.name}')">Edit Code</button>
+        <button class="btn btn-edit" onclick="openSchedModal('${s.name}')">Schedule</button>
+        ${hasSchedule ? `<button class="btn btn-del" onclick="deleteSchedule('${s.name}')" title="Remove schedule">No Schedule</button>` : ''}
+        <button class="btn btn-del" onclick="deleteScraper('${s.name}')"${isRunning ? ' disabled title="Stop first"' : ''}>Delete</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderLog(log) {
+  const ul = document.getElementById('log-list');
+  if (!log.length) {
+    ul.innerHTML = '<li><span class="log-ts">—</span><span class="log-name">No log entries yet.</span></li>';
+    return;
+  }
+  ul.innerHTML = log.slice(0,50).map(e => {
+    const rc = e.returncode != null ? ` (exit ${e.returncode})` : '';
+    return `<li>
+      <span class="log-ts">${fmtTime(e.ts)}</span>
+      <span class="log-name">${e.name}</span>
+      <span class="log-event ${e.event}">${e.event}${rc}</span>
+    </li>`;
+  }).join('');
+}
+
+// ── run / stop ──────────────────────────────────────────────────────────────
+
+async function runScraper(name) {
+  const r = await fetch(`/api/scrapers/${name}/run`, {method:'POST'});
+  const j = await r.json();
+  if (!r.ok) { alert(j.error); return; }
+  loadScrapers();
+}
+
+async function stopScraper(name) {
+  if (!confirm(`Stop ${name}?`)) return;
+  const r = await fetch(`/api/scrapers/${name}/stop`, {method:'POST'});
+  const j = await r.json();
+  if (!r.ok) { alert(j.error); return; }
+  loadScrapers();
+}
+
+// ── schedule modal ──────────────────────────────────────────────────────────
+
+function openSchedModal(name) {
+  document.getElementById('sched-name').value = name;
+  document.getElementById('sched-title').textContent = `Schedule: ${name}.py`;
+  const sc = _scrapers.find(s=>s.name===name)?.schedule || {};
+  document.getElementById('sched-enabled').checked = sc.enabled !== false;
+  document.getElementById('sched-dow').value    = sc.day_of_week || 'mon-fri';
+  document.getElementById('sched-hour').value   = sc.hour ?? 8;
+  document.getElementById('sched-minute').value = sc.minute ?? 0;
+  document.getElementById('sched-overlay').classList.add('open');
+}
+
+function closeSchedModal() {
+  document.getElementById('sched-overlay').classList.remove('open');
+}
+
+async function saveSchedule() {
+  const name = document.getElementById('sched-name').value;
+  const body = {
+    enabled:     document.getElementById('sched-enabled').checked,
+    day_of_week: document.getElementById('sched-dow').value,
+    hour:        parseInt(document.getElementById('sched-hour').value),
+    minute:      parseInt(document.getElementById('sched-minute').value),
+  };
+  const r = await fetch(`/api/schedules/${name}`, {
+    method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body),
+  });
+  const j = await r.json();
+  if (!r.ok) { alert(j.error); return; }
+  closeSchedModal();
+  loadScrapers();
+}
+
+async function deleteSchedule(name) {
+  if (!confirm(`Remove schedule for ${name}?`)) return;
+  await fetch(`/api/schedules/${name}`, {method:'DELETE'});
+  loadScrapers();
+}
+
+// ── editor modal ────────────────────────────────────────────────────────────
+
+function openEditorNew() {
+  _editorMode = 'new';
+  document.getElementById('editor-title').textContent = 'New Scraper';
+  document.getElementById('editor-name').value = '';
+  document.getElementById('editor-name').disabled = false;
+  document.getElementById('editor-code').value = '';
+  document.getElementById('editor-err').textContent = '';
+  document.getElementById('editor-save-btn').textContent = 'Create';
+  document.getElementById('editor-overlay').classList.add('open');
+  fetch('/api/template').then(r => r.json()).then(j => {
+    document.getElementById('editor-code').value = j.source;
+  }).catch(() => {});
+}
+
+async function openEditorEdit(name) {
+  _editorMode = 'edit';
+  document.getElementById('editor-title').textContent = `Edit: ${name}.py`;
+  document.getElementById('editor-name').value = name.replace(/^scrape_/, '');
+  document.getElementById('editor-name').disabled = true;
+  document.getElementById('editor-code').value = 'Loading…';
+  document.getElementById('editor-err').textContent = '';
+  document.getElementById('editor-save-btn').textContent = 'Save';
+  document.getElementById('editor-overlay').classList.add('open');
+
+  const r = await fetch(`/api/scrapers/${name}/source`);
+  const j = await r.json();
+  if (!r.ok) { document.getElementById('editor-code').value = ''; alert(j.error); return; }
+  document.getElementById('editor-code').value = j.source;
+}
+
+function closeEditorModal() {
+  document.getElementById('editor-overlay').classList.remove('open');
+}
+
+async function saveEditor() {
+  const nameInput = document.getElementById('editor-name').value.trim();
+  const source    = document.getElementById('editor-code').value;
+  const errEl     = document.getElementById('editor-err');
+  errEl.textContent = '';
+
+  if (_editorMode === 'new') {
+    const fullName = 'scrape_' + nameInput;
+    if (!/^scrape_[a-zA-Z0-9_]+$/.test(fullName)) {
+      errEl.textContent = 'Name must be letters, digits, or underscores only.'; return;
+    }
+    const r = await fetch('/api/scrapers', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({name: fullName, source}),
+    });
+    const j = await r.json();
+    if (!r.ok) { errEl.textContent = j.error; return; }
+  } else {
+    const name = 'scrape_' + nameInput;
+    const r = await fetch(`/api/scrapers/${name}/source`, {
+      method:'PUT', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({source}),
+    });
+    const j = await r.json();
+    if (!r.ok) { errEl.textContent = j.error; return; }
+  }
+
+  closeEditorModal();
+  loadScrapers();
+}
+
+async function deleteScraper(name) {
+  if (!confirm(`Permanently delete ${name}.py and its schedule?\n\nThis cannot be undone.`)) return;
+  const r = await fetch(`/api/scrapers/${name}`, {method:'DELETE'});
+  const j = await r.json();
+  if (!r.ok) { alert(j.error); return; }
+  loadScrapers();
+}
+
+// ── tab key in textarea ─────────────────────────────────────────────────────
+
+document.getElementById('editor-code').addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  e.preventDefault();
+  const ta = e.target;
+  const start = ta.selectionStart, end = ta.selectionEnd;
+  ta.value = ta.value.slice(0, start) + '    ' + ta.value.slice(end);
+  ta.selectionStart = ta.selectionEnd = start + 4;
+});
+
+// ── close modals on overlay click ────────────────────────────────────────────
+
+document.getElementById('sched-overlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeSchedModal();
+});
+document.getElementById('editor-overlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeEditorModal();
+});
+
+// ── init ─────────────────────────────────────────────────────────────────────
+
+loadScrapers();
+setInterval(loadScrapers, 10000);
+</script>
+</body>
+</html>
